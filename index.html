@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NBA 2026-27 Season + 2027 Draft Simulator</title>
+  <style>
+    :root {
+      --bg: #f4f4f4;
+      --panel: #ffffff;
+      --panel-2: #f7f7f7;
+      --text: #555555;
+      --text-strong: #333333;
+      --muted: #9a9a9a;
+      --line: #d5d5d5;
+      --accent: #e77918;
+      --good: #3d7f3a;
+      --warn: #0070d7;
+      --bad: #c0392b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--line);
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      color: var(--text-strong);
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      border: 1px solid #bbbbbb;
+      border-radius: 4px;
+      padding: 7px 10px;
+      background: linear-gradient(#ffffff, #eeeeee);
+      color: #444444;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 13px;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #fff8f0;
+    }
+
+    main {
+      padding: 14px 16px 28px;
+      display: grid;
+      gap: 14px;
+      max-width: 1100px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    .card h2 {
+      margin: 0;
+      padding: 9px 10px;
+      background: #eeeeee;
+      border-bottom: 1px solid var(--line);
+      font-size: 15px;
+      color: var(--text-strong);
+    }
+
+    .card-body {
+      padding: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+      background: #ffffff;
+    }
+
+    th, td {
+      padding: 5px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: middle;
+    }
+
+    th {
+      color: #777777;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #f2f2f2;
+      font-weight: 700;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .owner-change {
+      color: var(--warn);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .own {
+      color: #000000;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .error {
+      color: var(--bad);
+      font-weight: 700;
+    }
+
+    .pill {
+      display: inline-block;
+      border: 1px solid #cfcfcf;
+      border-radius: 3px;
+      padding: 1px 5px;
+      font-size: 11px;
+      color: #777777;
+      background: #f8f8f8;
+      white-space: nowrap;
+    }
+
+    .summary-line {
+      color: var(--text);
+      margin: 0;
+      padding: 7px 9px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .summary-line:last-child {
+      border-bottom: 0;
+    }
+
+    .team-cell,
+    .slot-cell,
+    .owner-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 22px;
+    }
+
+    .team-logo {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex: 0 0 auto;
+    }
+
+    .mini-logo {
+      width: 18px;
+      height: 18px;
+      object-fit: contain;
+      flex: 0 0 auto;
+    }
+
+    .team-name {
+      font-size: 16px;
+      color: #666666;
+      font-weight: 400;
+    }
+
+    .team-abbr {
+      font-weight: 700;
+      color: #333333;
+    }
+
+    .trade-arrow {
+      color: var(--accent);
+      font-weight: 900;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .lock {
+      color: #8a8a8a;
+      font-size: 13px;
+      margin-left: 2px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+
+      header, main {
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      table {
+        font-size: 13px;
+      }
+
+      .team-name {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>2027 NBA Draft Lottery Simulator</h1>
+    <div class="controls">
+      <button id="seasonBtn">Generate Season / Clear Draft</button>
+      <button id="draftBtn">Regenerate Draft From Season</button>
+      <button id="bothBtn">Generate Season + Draft</button>
+      <span id="status" class="muted">No season generated yet.</span>
+    </div>
+  </header>
+
+  <main>
+      <section class="card">
+      <h2>2027 First Round Draft Order</h2>
+      <div class="card-body" id="draftOrder"></div>
+    </section>
+	
+    <section class="grid-2">
+      <div class="card">
+        <h2>Eastern Conference</h2>
+        <div class="card-body" id="eastStandings"></div>
+      </div>
+      <div class="card">
+        <h2>Western Conference</h2>
+        <div class="card-body" id="westStandings"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>7/8 Play-In Results</h2>
+      <div class="card-body" id="playInResults"></div>
+    </section>
+  </main>
+
+  <script>
+    const TOTAL_NBA_WINS = 1230;
+    const GAMES_PER_TEAM = 82;
+
+    const teams = [
+      // Eastern Conference
+      { abbr: "BOS", name: "Boston Celtics", conf: "East", baseWins: 56, logo: "https://a.espncdn.com/i/teamlogos/nba/500/bos.png" },
+      { abbr: "NYK", name: "New York Knicks", conf: "East", baseWins: 53, logo: "https://a.espncdn.com/i/teamlogos/nba/500/ny.png" },
+      { abbr: "CLE", name: "Cleveland Cavaliers", conf: "East", baseWins: 50, logo: "https://a.espncdn.com/i/teamlogos/nba/500/cle.png" },
+      { abbr: "IND", name: "Indiana Pacers", conf: "East", baseWins: 47, logo: "https://a.espncdn.com/i/teamlogos/nba/500/ind.png" },
+      { abbr: "DET", name: "Detroit Pistons", conf: "East", baseWins: 46, logo: "https://a.espncdn.com/i/teamlogos/nba/500/det.png" },
+      { abbr: "PHI", name: "Philadelphia 76ers", conf: "East", baseWins: 44, logo: "https://a.espncdn.com/i/teamlogos/nba/500/phi.png" },
+      { abbr: "MIA", name: "Miami Heat", conf: "East", baseWins: 42, logo: "https://a.espncdn.com/i/teamlogos/nba/500/mia.png" },
+      { abbr: "ORL", name: "Orlando Magic", conf: "East", baseWins: 39, logo: "https://a.espncdn.com/i/teamlogos/nba/500/orl.png" },
+      { abbr: "CHA", name: "Charlotte Hornets", conf: "East", baseWins: 37, logo: "https://a.espncdn.com/i/teamlogos/nba/500/cha.png" },
+      { abbr: "TOR", name: "Toronto Raptors", conf: "East", baseWins: 35, logo: "https://a.espncdn.com/i/teamlogos/nba/500/tor.png" },
+      { abbr: "ATL", name: "Atlanta Hawks", conf: "East", baseWins: 35, logo: "https://a.espncdn.com/i/teamlogos/nba/500/atl.png" },
+      { abbr: "MIL", name: "Milwaukee Bucks", conf: "East", baseWins: 35, logo: "https://a.espncdn.com/i/teamlogos/nba/500/mil.png" },
+      { abbr: "WAS", name: "Washington Wizards", conf: "East", baseWins: 32, logo: "https://a.espncdn.com/i/teamlogos/nba/500/wsh.png" },
+      { abbr: "BKN", name: "Brooklyn Nets", conf: "East", baseWins: 31, logo: "https://a.espncdn.com/i/teamlogos/nba/500/bkn.png" },
+      { abbr: "CHI", name: "Chicago Bulls", conf: "East", baseWins: 25, logo: "https://a.espncdn.com/i/teamlogos/nba/500/chi.png" },
+
+      // Western Conference
+      { abbr: "OKC", name: "Oklahoma City Thunder", conf: "West", baseWins: 62, logo: "https://a.espncdn.com/i/teamlogos/nba/500/okc.png" },
+      { abbr: "SAS", name: "San Antonio Spurs", conf: "West", baseWins: 58, logo: "https://a.espncdn.com/i/teamlogos/nba/500/sa.png" },
+      { abbr: "DEN", name: "Denver Nuggets", conf: "West", baseWins: 49, logo: "https://a.espncdn.com/i/teamlogos/nba/500/den.png" },
+      { abbr: "MIN", name: "Minnesota Timberwolves", conf: "West", baseWins: 48, logo: "https://a.espncdn.com/i/teamlogos/nba/500/min.png" },
+      { abbr: "LAL", name: "Los Angeles Lakers", conf: "West", baseWins: 47, logo: "https://a.espncdn.com/i/teamlogos/nba/500/lal.png" },
+      { abbr: "GSW", name: "Golden State Warriors", conf: "West", baseWins: 44, logo: "https://a.espncdn.com/i/teamlogos/nba/500/gs.png" },
+      { abbr: "HOU", name: "Houston Rockets", conf: "West", baseWins: 41, logo: "https://a.espncdn.com/i/teamlogos/nba/500/hou.png" },
+      { abbr: "LAC", name: "Los Angeles Clippers", conf: "West", baseWins: 41, logo: "https://a.espncdn.com/i/teamlogos/nba/500/lac.png" },
+      { abbr: "DAL", name: "Dallas Mavericks", conf: "West", baseWins: 40, logo: "https://a.espncdn.com/i/teamlogos/nba/500/dal.png" },
+      { abbr: "POR", name: "Portland Trail Blazers", conf: "West", baseWins: 38, logo: "https://a.espncdn.com/i/teamlogos/nba/500/por.png" },
+      { abbr: "PHX", name: "Phoenix Suns", conf: "West", baseWins: 36, logo: "https://a.espncdn.com/i/teamlogos/nba/500/phx.png" },
+      { abbr: "UTA", name: "Utah Jazz", conf: "West", baseWins: 32, logo: "https://a.espncdn.com/i/teamlogos/nba/500/utah.png" },
+      { abbr: "NOP", name: "New Orleans Pelicans", conf: "West", baseWins: 32, logo: "https://a.espncdn.com/i/teamlogos/nba/500/no.png" },
+      { abbr: "MEM", name: "Memphis Grizzlies", conf: "West", baseWins: 29, logo: "https://a.espncdn.com/i/teamlogos/nba/500/mem.png" },
+      { abbr: "SAC", name: "Sacramento Kings", conf: "West", baseWins: 26, logo: "https://a.espncdn.com/i/teamlogos/nba/500/sac.png" },
+    ];
+
+    let currentSeason = null;
+    let currentPlayIn = null;
+    let currentLottery = null;
+    let currentDraftEntries = null;
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function simulateSeason() {
+      const results = teams.map(team => {
+        const wins = clamp(randInt(team.baseWins - 5, team.baseWins + 5), 0, GAMES_PER_TEAM);
+        return {
+          ...team,
+          wins,
+          losses: GAMES_PER_TEAM - wins,
+          tiebreaker: Math.random(),
+        };
+      });
+
+      adjustTotalWins(results);
+      return results;
+    }
+
+    function adjustTotalWins(results) {
+      let currentTotal = results.reduce((sum, team) => sum + team.wins, 0);
+
+      while (currentTotal !== TOTAL_NBA_WINS) {
+        if (currentTotal > TOTAL_NBA_WINS) {
+          const eligible = results.filter(team => team.wins > 0);
+          const team = eligible[randInt(0, eligible.length - 1)];
+          team.wins -= 1;
+          team.losses += 1;
+          currentTotal -= 1;
+        } else {
+          const eligible = results.filter(team => team.wins < GAMES_PER_TEAM);
+          const team = eligible[randInt(0, eligible.length - 1)];
+          team.wins += 1;
+          team.losses -= 1;
+          currentTotal += 1;
+        }
+      }
+    }
+
+    function getSeededConference(results, conference) {
+      return results
+        .filter(team => team.conf === conference)
+        .slice()
+        .sort((a, b) => b.wins - a.wins || a.tiebreaker - b.tiebreaker);
+    }
+
+    function homeWinProbability(homeTeam, awayTeam) {
+      const winGap = homeTeam.wins - awayTeam.wins;
+      return clamp(0.55 + winGap * 0.03, 0.40, 0.90);
+    }
+
+    function simulateSevenEightGame(sevenSeed, eightSeed) {
+      const probability = homeWinProbability(sevenSeed, eightSeed);
+      const homeWins = Math.random() < probability;
+      return {
+        home: sevenSeed,
+        away: eightSeed,
+        winner: homeWins ? sevenSeed : eightSeed,
+        loser: homeWins ? eightSeed : sevenSeed,
+        homeWinProbability: probability,
+      };
+    }
+
+    function determineLotteryBalls(results) {
+      const lottery = [];
+      const playInResults = [];
+
+      for (const conference of ["East", "West"]) {
+        const seeded = getSeededConference(results, conference);
+        const sevenSeed = seeded[6];
+        const eightSeed = seeded[7];
+        const nineSeed = seeded[8];
+        const tenSeed = seeded[9];
+        const nonPlayIn = seeded.slice(10, 15);
+
+        const playInResult = simulateSevenEightGame(sevenSeed, eightSeed);
+        playInResults.push(playInResult);
+
+        lottery.push({
+          ...playInResult.loser,
+          lotteryBalls: 1,
+          lotteryReason: "Lost 7/8 Play-In game",
+        });
+
+        for (const team of [nineSeed, tenSeed]) {
+          lottery.push({
+            ...team,
+            lotteryBalls: 2,
+            lotteryReason: "9/10 Play-In seed",
+          });
+        }
+
+        for (const team of nonPlayIn) {
+          lottery.push({
+            ...team,
+            lotteryBalls: 3,
+            lotteryReason: "Missed Play-In",
+          });
+        }
+      }
+
+      const missedPlayIn = lottery
+        .filter(team => team.lotteryReason === "Missed Play-In")
+        .slice()
+        .sort((a, b) => a.wins - b.wins || a.tiebreaker - b.tiebreaker);
+
+      const relegated = new Set(missedPlayIn.slice(0, 3).map(team => team.abbr));
+
+      for (const team of lottery) {
+        if (relegated.has(team.abbr)) {
+          team.lotteryBalls -= 1;
+          team.lotteryReason = "Draft relegated: bottom-three record";
+        }
+      }
+
+      return { lottery, playInResults };
+    }
+
+    function runDraftLottery(lottery) {
+      const ballPool = [];
+      for (const team of lottery) {
+        for (let i = 0; i < team.lotteryBalls; i++) {
+          ballPool.push(team.abbr);
+        }
+      }
+
+      const teamLookup = Object.fromEntries(lottery.map(team => [team.abbr, team]));
+      const picked = new Set();
+      const draftOrder = [];
+      let safety = 0;
+
+      while (draftOrder.length < lottery.length) {
+        safety += 1;
+        if (safety > 10000) {
+          throw new Error("Lottery draw got stuck. Check eligibility restrictions.");
+        }
+
+        const drawnAbbr = ballPool[randInt(0, ballPool.length - 1)];
+
+        if (picked.has(drawnAbbr)) continue;
+
+        const pickNumber = draftOrder.length + 1;
+
+        if (drawnAbbr === "WAS" && pickNumber === 1) continue;
+        if (drawnAbbr === "UTA" && pickNumber <= 5) continue;
+
+        picked.add(drawnAbbr);
+        draftOrder.push(teamLookup[drawnAbbr]);
+      }
+
+      return protectRelegatedTeams(draftOrder);
+    }
+
+    function protectRelegatedTeams(draftOrder) {
+      let protectedOrder = draftOrder.slice();
+
+      const lateRelegated = protectedOrder.filter((team, index) => {
+        return team.lotteryReason === "Draft relegated: bottom-three record" && index >= 12;
+      });
+
+      if (lateRelegated.length === 0) {
+        return protectedOrder;
+      }
+
+      const lateRelegatedAbbrs = new Set(lateRelegated.map(team => team.abbr));
+      protectedOrder = protectedOrder.filter(team => !lateRelegatedAbbrs.has(team.abbr));
+
+      const insertIndex = 12 - lateRelegated.length;
+      lateRelegated.forEach((team, offset) => {
+        protectedOrder.splice(insertIndex + offset, 0, team);
+      });
+
+      return protectedOrder;
+    }
+
+    function buildFullFirstRoundOrder(results, lotteryOrder, playInResults) {
+      const playoffAbbrs = new Set();
+
+      for (const conference of ["East", "West"]) {
+        const seeded = getSeededConference(results, conference);
+        seeded.slice(0, 6).forEach(team => playoffAbbrs.add(team.abbr));
+      }
+
+      playInResults.forEach(game => playoffAbbrs.add(game.winner.abbr));
+
+      const playoffTeams = results
+        .filter(team => playoffAbbrs.has(team.abbr))
+        .slice()
+        .sort((a, b) => a.wins - b.wins || a.tiebreaker - b.tiebreaker);
+
+      return lotteryOrder.concat(playoffTeams);
+    }
+
+    function apply2027FirstRoundTrades(fullOrder) {
+      const pickEntries = fullOrder.map((team, index) => ({
+        pick: index + 1,
+        slotTeam: team,
+        slotAbbr: team.abbr,
+        owner: team.abbr,
+        tradeNote: "Own",
+      }));
+
+      const entryBySlot = Object.fromEntries(pickEntries.map(entry => [entry.slotAbbr, entry]));
+
+      function pickNumber(abbr) {
+        return entryBySlot[abbr].pick;
+      }
+
+      function setOwner(slotAbbr, ownerAbbr, note) {
+        const entry = entryBySlot[slotAbbr];
+        entry.owner = ownerAbbr;
+        entry.tradeNote = ownerAbbr === slotAbbr ? "Own" : note;
+      }
+
+      function rankMostFavorable(abbrs) {
+        return abbrs.slice().sort((a, b) => pickNumber(a) - pickNumber(b));
+      }
+
+      // Simple outgoing picks / protections
+      setOwner("ATL", "SAS", "ATL 1st to SAS");
+      setOwner("NYK", "BKN", "NYK 1st to BKN");
+      setOwner("PHX", "HOU", "PHX 1st to HOU");
+
+      if (pickNumber("DAL") <= 2) {
+        setOwner("DAL", "DAL", "DAL keeps top-2 protected pick");
+      } else {
+        setOwner("DAL", "CHA", "DAL 1st to CHA if 3-30");
+      }
+
+      if (pickNumber("MIA") <= 14) {
+        setOwner("MIA", "MIA", "MIA keeps top-14 protected pick");
+      } else {
+        setOwner("MIA", "CHA", "MIA 1st to CHA if 15-30");
+      }
+
+      if (pickNumber("LAL") <= 4) {
+        setOwner("LAL", "LAL", "LAL keeps top-4 protected pick");
+      } else {
+        setOwner("LAL", "MEM", "LAL 1st to MEM if 5-30");
+      }
+
+      if (pickNumber("SAS") <= 16) {
+        setOwner("SAS", "SAC", "SAS 1st to SAC if 1-16");
+      } else {
+        setOwner("SAS", "OKC", "SAS 1st to OKC if 17-30");
+      }
+
+      // HOU/BKN swap
+      const houBkn = rankMostFavorable(["HOU", "BKN"]);
+      setOwner(houBkn[0], "HOU", "HOU/BKN swap: more favorable to HOU");
+      setOwner(houBkn[1], "BKN", "HOU/BKN swap: less favorable to BKN");
+
+      // MIL/NOP/ATL structure
+      const milNop = rankMostFavorable(["MIL", "NOP"]);
+      const milPick = pickNumber("MIL");
+      const nopPick = pickNumber("NOP");
+
+      if (milPick <= 4 && nopPick <= 4) {
+        setOwner("MIL", "NOP", "MIL/NOP both top-4: NOP gets both");
+        setOwner("NOP", "NOP", "MIL/NOP both top-4: NOP gets both");
+      } else {
+        setOwner(milNop[0], "NOP", "MIL/NOP: more favorable to NOP");
+        setOwner(milNop[1], "ATL", "MIL/NOP: less favorable to ATL if 5-30");
+      }
+
+      // CLE/MIN/UTA structure
+      const cleMinUta = rankMostFavorable(["CLE", "MIN", "UTA"]);
+      setOwner(cleMinUta[0], "MEM", "CLE/MIN/UTA: most favorable to MEM");
+      setOwner(cleMinUta[1], "UTA", "CLE/MIN/UTA: second most favorable to UTA");
+      setOwner(cleMinUta[2], "PHX", "CLE/MIN/UTA: least favorable to PHX");
+
+      // DEN/OKC/LAC structure
+      if (pickNumber("DEN") <= 5) {
+        setOwner("DEN", "DEN", "DEN keeps top-5 protected pick");
+
+        const okcLac = rankMostFavorable(["OKC", "LAC"]);
+        setOwner(okcLac[0], "OKC", "OKC/LAC swap: more favorable to OKC");
+        setOwner(okcLac[1], "LAC", "OKC/LAC swap: less favorable to LAC");
+      } else {
+        const denOkcLac = rankMostFavorable(["DEN", "OKC", "LAC"]);
+        setOwner(denOkcLac[0], "OKC", "DEN/OKC/LAC: most favorable to OKC");
+        setOwner(denOkcLac[1], "OKC", "DEN/OKC/LAC: second most favorable to OKC");
+        setOwner(denOkcLac[2], "LAC", "DEN/OKC/LAC: least favorable to LAC");
+      }
+
+      return pickEntries;
+    }
+
+    function generateSeasonOnly() {
+      currentSeason = simulateSeason();
+      currentPlayIn = null;
+      currentLottery = null;
+      currentDraftEntries = null;
+      renderAll();
+      setStatus("Season generated. Draft cleared.");
+    }
+
+    function regenerateDraftFromSeason() {
+      if (!currentSeason) {
+        setStatus("Generate a season first.", true);
+        return;
+      }
+
+      const { lottery, playInResults } = determineLotteryBalls(currentSeason);
+      const lotteryOrder = runDraftLottery(lottery);
+      const fullOrder = buildFullFirstRoundOrder(currentSeason, lotteryOrder, playInResults);
+      const tradedOrder = apply2027FirstRoundTrades(fullOrder);
+
+      currentLottery = lottery;
+      currentPlayIn = playInResults;
+      currentDraftEntries = tradedOrder;
+      renderAll();
+      setStatus("Draft regenerated from current season.");
+    }
+
+    function generateBoth() {
+      currentSeason = simulateSeason();
+      regenerateDraftFromSeason();
+      setStatus("Season and draft generated from scratch.");
+    }
+
+    function setStatus(message, isError = false) {
+      const status = document.getElementById("status");
+      status.textContent = message;
+      status.className = isError ? "error" : "muted";
+    }
+
+    function renderAll() {
+      renderStandings("East", "eastStandings");
+      renderStandings("West", "westStandings");
+      renderPlayInResults();
+      renderDraftOrder();
+    }
+
+    function renderStandings(conference, targetId) {
+      const target = document.getElementById(targetId);
+
+      if (!currentSeason) {
+        target.innerHTML = `<p class="summary-line muted">No season generated yet.</p>`;
+        return;
+      }
+
+      const seeded = getSeededConference(currentSeason, conference);
+
+      target.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Team</th>
+              <th>Record</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${seeded.map((team, index) => {
+              const seed = index + 1;
+              let status = "Playoffs";
+              if (seed === 7 || seed === 8) status = "7/8 Play-In";
+              else if (seed === 9 || seed === 10) status = "9/10 Play-In";
+              else if (seed >= 11) status = "Missed Play-In";
+
+              return `
+                <tr>
+                  <td>${seed}</td>
+                  <td>
+                    <span class="team-cell">
+                      <img class="team-logo" src="${team.logo}" alt="${team.abbr} logo">
+                      <span class="team-name">${team.name}</span>
+                    </span>
+                  </td>
+                  <td>${team.wins}-${team.losses}</td>
+                  <td><span class="pill">${status}</span></td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderPlayInResults() {
+      const target = document.getElementById("playInResults");
+
+      if (!currentSeason) {
+        target.innerHTML = `<p class="muted">No season generated yet.</p>`;
+        return;
+      }
+
+      if (!currentPlayIn) {
+        target.innerHTML = `<p class="muted">Draft has not been generated for this season yet.</p>`;
+        return;
+      }
+
+      target.innerHTML = currentPlayIn.map(game => {
+        return `
+          <p class="summary-line">
+            <strong>${game.home.conf}</strong>: ${game.home.abbr} hosted ${game.away.abbr}
+            <span class="pill">${Math.round(game.homeWinProbability * 100)}% home win chance</span>
+            — <strong>${game.winner.abbr}</strong> wins, <strong>${game.loser.abbr}</strong> gets 1 lottery ball.
+          </p>
+        `;
+      }).join("");
+    }
+
+    function renderDraftOrder() {
+      const target = document.getElementById("draftOrder");
+
+      if (!currentSeason) {
+        target.innerHTML = `<p class="summary-line muted">No season generated yet.</p>`;
+        return;
+      }
+
+      if (!currentDraftEntries) {
+        target.innerHTML = `<p class="summary-line muted">Draft cleared. Generate draft from this season to see picks 1-30.</p>`;
+        return;
+      }
+
+      target.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Pick</th>
+              <th>Team</th>
+              <th>Record</th>
+              <th>Status</th>
+              <th>Trade Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${currentDraftEntries.map(entry => {
+              const team = entry.slotTeam;
+              const isConveyed = entry.owner !== entry.slotAbbr;
+              const ownerTeam = currentSeason.find(t => t.abbr === entry.owner) || team;
+              const status = entry.pick <= 16
+                ? `${team.lotteryReason}, ${team.lotteryBalls} ball(s)`
+                : "Playoff reverse standings";
+
+              const teamDisplay = isConveyed
+                ? `
+				  <span class="slot-cell owner-change">
+					<img class="mini-logo" src="${ownerTeam.logo}" alt="${entry.owner} logo">
+					<span>${ownerTeam.name}</span>
+					<span class="muted">
+					  (&larr; from ${entry.slotAbbr}
+					  <img class="mini-logo" src="${team.logo}" alt="${entry.slotAbbr} logo">)
+					</span>
+				  </span>
+                `
+                : `
+                  <span class="slot-cell own">
+                    <img class="mini-logo" src="${team.logo}" alt="${entry.slotAbbr} logo">
+                    <span class="team-name"><b>${team.name}</b></span>
+                  </span>
+                `;
+
+              return `
+                <tr>
+                  <td>${entry.pick}</td>
+                  <td>${teamDisplay}</td>
+                  <td>${team.wins}-${team.losses}</td>
+                  <td>${status}</td>
+                  <td class="muted">${entry.tradeNote}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    document.getElementById("seasonBtn").addEventListener("click", generateSeasonOnly);
+    document.getElementById("draftBtn").addEventListener("click", regenerateDraftFromSeason);
+    document.getElementById("bothBtn").addEventListener("click", generateBoth);
+
+    generateBoth();
+</script>
+</body>
+</html>
